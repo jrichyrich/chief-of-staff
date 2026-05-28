@@ -218,25 +218,42 @@ async def app_lifespan(server: FastMCP):
                     logger.warning("Graph token nearing expiry: %s", refresh_result["message"])
                 else:
                     logger.info("Graph token OK: %s", refresh_result["message"])
-                # Send macOS notification for warning/expired
+                # Send macOS notification for warning/expired (cooldown: once per 6 hours)
                 if status in ("warning", "expired"):
-                    try:
-                        from apple_notifications.notifier import Notifier
+                    import time as _time
 
-                        if status == "warning":
-                            days = refresh_result.get("days_until_expiry", "?")
-                            Notifier.send(
-                                title="Jarvis: Graph Token Expiring",
-                                message=f"Token expires in ~{days} days. Run: python scripts/bootstrap_secrets.py --reauth",
-                            )
-                        else:
-                            Notifier.send(
-                                title="Jarvis: Graph Token Expired",
-                                message="Run: python scripts/bootstrap_secrets.py --reauth",
-                                sound="Basso",
-                            )
-                    except Exception:
-                        logger.warning("Failed to send token notification", exc_info=True)
+                    _cooldown_file = Path.home() / ".jarvis" / "token_notification_ts"
+                    _cooldown_seconds = 6 * 60 * 60  # 6 hours
+                    _should_notify = True
+                    try:
+                        if _cooldown_file.is_file():
+                            last_ts = float(_cooldown_file.read_text().strip())
+                            if (_time.time() - last_ts) < _cooldown_seconds:
+                                _should_notify = False
+                    except (ValueError, OSError):
+                        pass  # corrupted or unreadable — notify anyway
+
+                    if _should_notify:
+                        try:
+                            from apple_notifications.notifier import Notifier
+
+                            if status == "warning":
+                                days = refresh_result.get("days_until_expiry", "?")
+                                Notifier.send(
+                                    title="Jarvis: Graph Token Expiring",
+                                    message=f"Token expires in ~{days} days. Run: python scripts/bootstrap_secrets.py --reauth",
+                                )
+                            else:
+                                Notifier.send(
+                                    title="Jarvis: Graph Token Expired",
+                                    message="Run: python scripts/bootstrap_secrets.py --reauth",
+                                    sound="Basso",
+                                )
+                            # Record notification timestamp
+                            _cooldown_file.parent.mkdir(parents=True, exist_ok=True)
+                            _cooldown_file.write_text(str(_time.time()))
+                        except Exception:
+                            logger.warning("Failed to send token notification", exc_info=True)
             except Exception:
                 logger.warning("Graph token refresh check failed", exc_info=True)
         except ImportError:

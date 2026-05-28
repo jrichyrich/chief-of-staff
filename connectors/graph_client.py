@@ -253,7 +253,9 @@ class GraphClient:
     # ------------------------------------------------------------------
 
     async def ensure_authenticated(self) -> str:
-        """Acquire a valid access token, refreshing silently or via device code.
+        """Acquire a valid access token, refreshing silently or interactively.
+
+        Tries in order: silent refresh → browser auth → device code flow.
 
         Returns the access token string.
         Raises ``GraphAuthError`` if authentication cannot be completed.
@@ -291,13 +293,45 @@ class GraphClient:
                 "Run: python scripts/bootstrap_secrets.py --reauth"
             )
 
+        # 3. Try interactive browser auth (auth code + PKCE) — preferred
+        #    because Conditional Access policies typically allow it.
+        result = await self._interactive_browser_flow()
+        if result and "access_token" in result:
+            return result["access_token"]
+
+        # 4. Fall back to device code flow (blocked by some CA policies).
+        logger.info("Browser auth failed or unavailable — trying device code flow")
         result = await self._device_code_flow()
 
         if "access_token" not in result:
             error_desc = result.get("error_description", result.get("error", "unknown error"))
-            raise GraphAuthError(f"Device code flow failed: {error_desc}")
+            raise GraphAuthError(f"Authentication failed: {error_desc}")
 
         return result["access_token"]
+
+    async def _interactive_browser_flow(self) -> dict | None:
+        """Run browser-based interactive auth (authorization code + PKCE).
+
+        Opens the system browser for sign-in.  Requires the Entra app
+        registration to have ``http://localhost`` as a Mobile/Desktop
+        redirect URI.  Returns the MSAL result dict, or None on failure.
+        """
+        try:
+            result = await asyncio.to_thread(
+                self._public_app.acquire_token_interactive,
+                scopes=self._scopes,
+            )
+            if result and "access_token" in result:
+                logger.info("Interactive browser auth succeeded")
+                return result
+            error = ""
+            if result:
+                error = result.get("error_description", result.get("error", ""))
+            logger.warning("Interactive browser auth failed: %s", error or "no token returned")
+            return None
+        except Exception as e:
+            logger.warning("Interactive browser auth unavailable: %s", e)
+            return None
 
     async def _device_code_flow(self) -> dict:
         """Run MSAL device code flow (public clients only)."""

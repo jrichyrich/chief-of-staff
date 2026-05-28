@@ -148,7 +148,12 @@ def clear_tokens() -> None:
 
 
 def reauth() -> None:
-    """Run interactive device code flow to refresh the MSAL token cache."""
+    """Run interactive browser auth to refresh the MSAL token cache.
+
+    Uses authorization code flow with PKCE (browser-based) which works
+    with Conditional Access policies.  Falls back to device code flow
+    if browser auth is unavailable.
+    """
     try:
         import asyncio
         from config import M365_CLIENT_ID, M365_GRAPH_SCOPES, M365_TENANT_ID

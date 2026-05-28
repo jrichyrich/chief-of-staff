@@ -348,6 +348,38 @@ class ClaudeM365Bridge:
             return data
         return dict(data)
 
+    def get_sharepoint_file_download_url(
+        self, filename: str, site_name: str = ""
+    ) -> dict:
+        """Get a pre-authenticated Graph API download URL for a SharePoint file.
+
+        Args:
+            filename: Filename to search for (e.g. "2026_ISP_OKR_Consolidated_v2.xlsx").
+            site_name: SharePoint site name (e.g. "ISPTeam"). Optional.
+
+        Returns:
+            dict with ``download_url`` on success, or ``error`` on failure.
+        """
+        schema = {
+            "type": "object",
+            "properties": {
+                "download_url": {"type": "string"},
+                "filename": {"type": "string"},
+                "size_bytes": {"type": "integer"},
+            },
+            "required": ["download_url"],
+        }
+        site_clause = f" in the '{site_name}' SharePoint site" if site_name else ""
+        prompt = (
+            f"Use Microsoft 365 MCP tools to find the file '{filename}'{site_clause}. "
+            f"Search with sharepoint_folder_search or sharepoint_search, then call "
+            f"read_resource with the returned file URI to get its full details. "
+            f"Return the '@microsoft.graph.downloadUrl' field as download_url, "
+            f"the filename, and file size in bytes. "
+            f"If you cannot find the file or the download URL, return an error field explaining why."
+        )
+        return self._invoke_structured(prompt, schema)
+
     def _invoke_structured(self, prompt: str, schema: dict) -> dict:
         args = [
             self.claude_bin,

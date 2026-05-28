@@ -38,7 +38,7 @@ OKR_SHAREPOINT_URL = (
     "https://chgcloud.sharepoint.com/:x:/r/sites/ISPTeam/_layouts/15/Doc.aspx"
     "?sourcedoc=%7BDFD697F4-04F3-4583-BC4E-FC55BE913409%7D"
     "&file=2026_ISP_OKR_Master_Final.xlsx"
-    "&action=default&mobileredirect=true&DefaultItemOpen=1"
+    "&action=default&mobileredirect=true"
 )
 
 # Webhook inbox settings

@@ -293,6 +293,46 @@ async def _try_ui_download(sharepoint_url: str, destination: Path,
     )
 
 
+async def download_via_graph_url(download_url: str, destination: Path) -> dict:
+    """Download a file from a Graph API pre-authenticated download URL.
+
+    Graph API download URLs are short-lived signed URLs that do not require
+    additional authentication headers.  Use when the Playwright browser is
+    unavailable.
+
+    Args:
+        download_url: The ``@microsoft.graph.downloadUrl`` from a DriveItem.
+        destination: Local path to write the file to.
+
+    Returns:
+        A dict with ``status`` (``"downloaded"`` or ``"error"``) and context fields.
+    """
+    try:
+        import httpx
+    except ImportError:
+        return {"status": "error", "error": "httpx is not installed (pip install httpx)"}
+
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        async with httpx.AsyncClient(follow_redirects=True, timeout=60.0) as client:
+            async with client.stream("GET", download_url) as resp:
+                resp.raise_for_status()
+                with open(destination, "wb") as fh:
+                    async for chunk in resp.aiter_bytes(chunk_size=65536):
+                        fh.write(chunk)
+        size = destination.stat().st_size
+        if size == 0:
+            raise RuntimeError("Downloaded file is empty (0 bytes)")
+        return {
+            "status": "downloaded",
+            "path": str(destination),
+            "size_bytes": size,
+            "method": "graph_api",
+        }
+    except Exception as exc:
+        return {"status": "error", "error": str(exc)}
+
+
 async def download_sharepoint_file(
     manager,
     sharepoint_url: str,
