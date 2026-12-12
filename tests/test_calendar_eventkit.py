@@ -106,8 +106,15 @@ def _make_mock_event(
 
 
 @pytest.fixture
-def calendar_store():
+def calendar_store(monkeypatch):
     """Create a CalendarStore with mocked internals so it never touches real EventKit."""
+    from apple_calendar import eventkit
+
+    # On non-macOS hosts the optional framework imports create no bindings.
+    if not eventkit._EVENTKIT_AVAILABLE:
+        for symbol in ("EventKit", "NSDate"):
+            monkeypatch.setattr(eventkit, symbol, MagicMock(name=symbol), raising=False)
+
     with patch("apple_calendar.eventkit._EVENTKIT_AVAILABLE", True):
         from apple_calendar.eventkit import CalendarStore
 

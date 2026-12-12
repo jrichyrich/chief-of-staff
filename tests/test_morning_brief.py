@@ -271,8 +271,10 @@ class TestEnvHandling:
         assert "CLAUDECODE" not in env
 
     @patch("scheduler.morning_brief.run_with_cleanup")
-    def test_env_path_includes_homebrew(self, mock_run, tmp_path):
-        """PATH in subprocess env includes /opt/homebrew/bin."""
+    @pytest.mark.parametrize("initial_path", ["/usr/bin:/bin", "/opt/homebrew/bin:/usr/bin"])
+    def test_env_path_includes_homebrew(self, mock_run, tmp_path, monkeypatch, initial_path):
+        """Preserve the caller's search order and add Homebrew only if missing."""
+        monkeypatch.setenv("PATH", initial_path)
         mcp_file = tmp_path / ".mcp.json"
         mcp_file.write_text("{}")
 
@@ -287,7 +289,8 @@ class TestEnvHandling:
 
         call_kwargs = mock_run.call_args[1]
         env = call_kwargs["env"]
-        assert "/opt/homebrew/bin" in env.get("PATH", "")
+        assert env["PATH"].startswith(initial_path)
+        assert env["PATH"].split(":").count("/opt/homebrew/bin") == 1
 
 
 class TestConfigDefaults:

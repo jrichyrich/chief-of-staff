@@ -95,8 +95,15 @@ def _make_mock_reminder(
 
 
 @pytest.fixture
-def reminder_store():
+def reminder_store(monkeypatch):
     """Create a ReminderStore with mocked internals so it never touches real EventKit."""
+    from apple_reminders import eventkit
+
+    # On non-macOS hosts the optional framework imports create no bindings.
+    if not eventkit._EVENTKIT_AVAILABLE:
+        for symbol in ("EventKit", "NSDate", "NSDateComponents", "NSCalendar"):
+            monkeypatch.setattr(eventkit, symbol, MagicMock(name=symbol), raising=False)
+
     with patch("apple_reminders.eventkit._EVENTKIT_AVAILABLE", True):
         from apple_reminders.eventkit import ReminderStore
 

@@ -44,10 +44,11 @@ Jarvis ships as both an MCP stdio server (for Claude Code) and a DXT package (fo
 ```bash
 # Clone the repository
 git clone https://github.com/jrichyrich/chief-of-staff.git
-cd chief_of_staff
+cd chief-of-staff
 
 # Install in development mode with test dependencies
 pip install -e ".[dev]"
+python -m playwright install chromium
 
 # Copy the example environment file and add your API key
 cp .env.example .env

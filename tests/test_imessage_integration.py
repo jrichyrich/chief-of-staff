@@ -13,6 +13,7 @@ async def test_full_imessage_command_flow(tmp_path):
         project_dir=tmp_path,
         data_dir=tmp_path,
         state_db_path=tmp_path / "worker.db",
+        allowed_senders=("+15551234567",),
     )
 
     # Mock MessageStore with a new message
@@ -74,6 +75,7 @@ async def test_imessage_command_handles_executor_failure(tmp_path):
         project_dir=tmp_path,
         data_dir=tmp_path,
         state_db_path=tmp_path / "worker.db",
+        allowed_senders=("+15551234567",),
     )
 
     mock_msg_store = MagicMock()
@@ -115,6 +117,7 @@ async def test_multiple_messages_processed_in_order(tmp_path):
         project_dir=tmp_path,
         data_dir=tmp_path,
         state_db_path=tmp_path / "worker.db",
+        allowed_senders=("+15551234567",),
     )
 
     mock_msg_store = MagicMock()
@@ -181,6 +184,7 @@ async def test_empty_text_messages_skipped(tmp_path):
         project_dir=tmp_path,
         data_dir=tmp_path,
         state_db_path=tmp_path / "worker.db",
+        allowed_senders=("+15551234567",),
     )
 
     mock_msg_store = MagicMock()
@@ -232,6 +236,7 @@ async def test_no_reply_fn_still_dispatches(tmp_path):
         project_dir=tmp_path,
         data_dir=tmp_path,
         state_db_path=tmp_path / "worker.db",
+        allowed_senders=("+15551234567",),
     )
 
     mock_msg_store = MagicMock()

@@ -24,6 +24,16 @@ class FactStore:
         self._facts_collection = chroma_collection
         self._lock = lock or threading.RLock()
 
+    # Readers share the writer's SQLite connection. Hold its lock until
+    # fetching finishes so another thread cannot reuse an active statement.
+    def _fetchall(self, sql: str, params=()) -> list[sqlite3.Row]:
+        with self._lock:
+            return self.conn.execute(sql, params).fetchall()
+
+    def _fetchone(self, sql: str, params=()) -> Optional[sqlite3.Row]:
+        with self._lock:
+            return self.conn.execute(sql, params).fetchone()
+
     # --- Facts ---
 
     def store_fact(self, fact: Fact) -> Fact:
@@ -55,24 +65,24 @@ class FactStore:
         return self.get_fact(fact.category, fact.key)
 
     def get_fact(self, category: str, key: str) -> Optional[Fact]:
-        row = self.conn.execute(
+        row = self._fetchone(
             "SELECT * FROM facts WHERE category=? AND key=?", (category, key)
-        ).fetchone()
+        )
         if row is None:
             return None
         return self._row_to_fact(row)
 
     def get_facts_by_category(self, category: str) -> list[Fact]:
-        rows = self.conn.execute(
+        rows = self._fetchall(
             "SELECT * FROM facts WHERE category=?", (category,)
-        ).fetchall()
+        )
         return [self._row_to_fact(r) for r in rows]
 
     def search_facts(self, query: str) -> list[Fact]:
-        rows = self.conn.execute(
+        rows = self._fetchall(
             "SELECT * FROM facts WHERE value LIKE ? OR key LIKE ?",
             (f"%{query}%", f"%{query}%"),
-        ).fetchall()
+        )
         return [self._row_to_fact(r) for r in rows]
 
     def rank_facts(self, facts: list[Fact], half_life_days: float = 90.0) -> list[tuple[Fact, float]]:
@@ -118,11 +128,11 @@ class FactStore:
             if not tokens:
                 return []
             fts_query = " ".join(f'"{t}"' for t in tokens)
-            rows = self.conn.execute(
+            rows = self._fetchall(
                 "SELECT f.* FROM facts f JOIN facts_fts fts ON f.id = fts.rowid "
                 "WHERE facts_fts MATCH ? ORDER BY rank",
                 (fts_query,),
-            ).fetchall()
+            )
             return [self._row_to_fact(r) for r in rows]
         except Exception:
             return self.search_facts(query)
@@ -165,9 +175,9 @@ class FactStore:
         params: list[str] = []
         for cat, key, _ in parsed:
             params.extend([cat, key])
-        rows = self.conn.execute(
+        rows = self._fetchall(
             f"SELECT * FROM facts WHERE {placeholders}", params
-        ).fetchall()
+        )
         fact_map: dict[tuple[str, str], "Fact"] = {}
         for row in rows:
             f = self._row_to_fact(row)
@@ -232,12 +242,12 @@ class FactStore:
             tokens = sanitized.split()
             if tokens:
                 fts_query = " ".join(f'"{t}"' for t in tokens)
-                rows = self.conn.execute(
+                rows = self._fetchall(
                     "SELECT f.*, fts.rank FROM facts f "
                     "JOIN facts_fts fts ON f.id = fts.rowid "
                     "WHERE facts_fts MATCH ? ORDER BY rank",
                     (fts_query,),
-                ).fetchall()
+                )
                 for row in rows:
                     fact = self._row_to_fact(row)
                     score = -float(row["rank"])
@@ -318,9 +328,9 @@ class FactStore:
             params.append(category)
         where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
         params.append(limit)
-        rows = self.conn.execute(
+        rows = self._fetchall(
             f"SELECT * FROM facts{where} ORDER BY key LIMIT ?", params
-        ).fetchall()
+        )
         return [self._row_to_fact(r) for r in rows]
 
     def list_fact_keys(
@@ -338,9 +348,9 @@ class FactStore:
             clauses.append("category = ?")
             params.append(category)
         where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
-        rows = self.conn.execute(
+        rows = self._fetchall(
             f"SELECT DISTINCT key FROM facts{where} ORDER BY key", params
-        ).fetchall()
+        )
         return [row["key"] for row in rows]
 
     def repair_vector_index(self) -> int:
@@ -350,7 +360,7 @@ class FactStore:
         """
         if self._facts_collection is None:
             return 0
-        rows = self.conn.execute("SELECT * FROM facts").fetchall()
+        rows = self._fetchall("SELECT * FROM facts")
         count = 0
         for row in rows:
             fact = self._row_to_fact(row)
@@ -399,15 +409,15 @@ class FactStore:
         return self.get_location(location.name)
 
     def get_location(self, name: str) -> Optional[Location]:
-        row = self.conn.execute(
+        row = self._fetchone(
             "SELECT * FROM locations WHERE name=?", (name,)
-        ).fetchone()
+        )
         if row is None:
             return None
         return self._row_to_location(row)
 
     def list_locations(self) -> list[Location]:
-        rows = self.conn.execute("SELECT * FROM locations").fetchall()
+        rows = self._fetchall("SELECT * FROM locations")
         return [self._row_to_location(r) for r in rows]
 
     def _row_to_location(self, row: sqlite3.Row) -> Location:
@@ -431,7 +441,7 @@ class FactStore:
                 (entry.session_id, entry.topic, entry.summary, entry.agent),
             )
             self.conn.commit()
-        row = self.conn.execute("SELECT * FROM context WHERE id=?", (cursor.lastrowid,)).fetchone()
+        row = self._fetchone("SELECT * FROM context WHERE id=?", (cursor.lastrowid,))
         return self._row_to_context(row)
 
     def list_context(self, session_id: Optional[str] = None, limit: int = 20) -> list[ContextEntry]:
@@ -442,17 +452,17 @@ class FactStore:
             params.append(session_id)
         query += " ORDER BY created_at DESC LIMIT ?"
         params.append(limit)
-        rows = self.conn.execute(query, params).fetchall()
+        rows = self._fetchall(query, params)
         return [self._row_to_context(r) for r in rows]
 
     def search_context(self, query: str, limit: int = 20) -> list[ContextEntry]:
-        rows = self.conn.execute(
+        rows = self._fetchall(
             """SELECT * FROM context
                WHERE topic LIKE ? OR summary LIKE ?
                ORDER BY created_at DESC
                LIMIT ?""",
             (f"%{query}%", f"%{query}%", limit),
-        ).fetchall()
+        )
         return [self._row_to_context(r) for r in rows]
 
     def _row_to_context(self, row: sqlite3.Row) -> ContextEntry:

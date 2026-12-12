@@ -55,7 +55,9 @@ class TestThreadSafety:
 
         def reader(i):
             try:
-                store.search_facts(f"seed_{i % 10}")
+                key = f"seed_{i % 10}"
+                rows = store.search_facts(key)
+                assert [(row.key, row.value) for row in rows] == [(key, f"v_{i % 10}")]
             except Exception as exc:
                 errors.append(("read", i, exc))
 
@@ -68,6 +70,8 @@ class TestThreadSafety:
                 f.result()
 
         assert errors == [], f"Errors during concurrent read/write: {errors}"
+        for i in range(20):
+            assert store.get_fact("work", f"new_{i}").value == f"new_v_{i}"
         store.close()
 
     def test_check_same_thread_false(self, tmp_path):

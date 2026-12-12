@@ -81,19 +81,26 @@ class TeamsBrowserManager:
     @staticmethod
     def _find_chromium_path() -> Optional[str]:
         """Find the Playwright-bundled Chromium executable."""
+        # Playwright switched from Chromium to Chrome for Testing. Retain
+        # support for existing installations across both cache layouts.
         if platform.system() == "Darwin":
             cache = Path.home() / "Library" / "Caches" / "ms-playwright"
+            binaries = (
+                "chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
+            )
         else:
             cache = Path.home() / ".cache" / "ms-playwright"
+            binaries = ("chrome-linux64/chrome", "chrome-linux/chrome")
 
+        override = os.getenv("PLAYWRIGHT_BROWSERS_PATH")
+        if override and override != "0":
+            cache = Path(override)
         for chromium_dir in sorted(cache.glob("chromium-*"), reverse=True):
-            if platform.system() == "Darwin":
-                candidate = (chromium_dir / "chrome-mac" / "Chromium.app"
-                             / "Contents" / "MacOS" / "Chromium")
-            else:
-                candidate = chromium_dir / "chrome-linux" / "chrome"
-            if candidate.exists():
-                return str(candidate)
+            for pattern in binaries:
+                for candidate in chromium_dir.glob(pattern):
+                    if candidate.is_file() and os.access(candidate, os.X_OK):
+                        return str(candidate)
         return None
 
     def launch(self) -> dict:

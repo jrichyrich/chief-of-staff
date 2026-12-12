@@ -9,6 +9,14 @@ from agents.registry import AgentRegistry
 
 
 @pytest.fixture(scope="session", autouse=True)
+def isolated_document_output(tmp_path_factory):
+    """Keep proactive checks away from the user's real output directory."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("proactive.engine.JARVIS_OUTPUT_DIR", str(tmp_path_factory.mktemp("output")))
+        yield
+
+
+@pytest.fixture(scope="session", autouse=True)
 def mcp_server_registered():
     """Trigger mcp_server.register() calls once per session."""
     import mcp_server  # noqa: F401
