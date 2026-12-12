@@ -12,7 +12,7 @@ dependencies = [
     "chromadb>=1.5.9",
     "openpyxl>=3.1.5",
     "pyyaml>=6.0.4",
-    "mcp[cli]>=1.30,<2",
+    "mcp[cli]>=2.3.0,<3",
     "pyobjc-framework-EventKit>=10.0; sys_platform == 'darwin'",
     "pypdf>=7.3.1",
     "python-docx>=1.2.0",
