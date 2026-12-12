@@ -225,6 +225,7 @@ class TestBuildImessageDaemon:
         from scheduler.daemon import build_imessage_daemon
 
         with patch("config.IMESSAGE_DAEMON_ENABLED", True), \
+             patch("config.IMESSAGE_DAEMON_ALLOWED_SENDERS", ("+15551234567",)), \
              patch("config.IMESSAGE_WORKER_DB_PATH", tmp_path / "worker.db"), \
              patch("config.IMESSAGE_DAEMON_REPLY_HANDLE", ""), \
              patch("config.DATA_DIR", tmp_path), \

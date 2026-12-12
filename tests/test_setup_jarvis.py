@@ -11,7 +11,7 @@ import shutil
 import pytest
 from setup_jarvis import (
     Status, SetupStep, StepRunner, VenvStep, PipStep, DataDirsStep,
-    SystemDepsStep, EnvConfigStep, TestSuiteStep, ServerVerifyStep,
+    SystemDepsStep, EnvConfigStep, TestSuiteStep as SuiteStep, ServerVerifyStep,
     PlaywrightStep, LaunchAgentsStep, IMessagePermsStep, CalendarPermsStep,
     M365BridgeStep,
     format_scan_line, format_scan_summary, format_final_summary,
@@ -308,21 +308,21 @@ class TestEnvConfigStep:
 
 class TestTestSuiteStep:
     def test_profiles_full_only(self):
-        step = TestSuiteStep()
+        step = SuiteStep()
         assert step.applies_to("full")
         assert not step.applies_to("personal")
         assert not step.applies_to("minimal")
 
     def test_is_auto(self):
-        step = TestSuiteStep()
+        step = SuiteStep()
         assert step.is_auto is True
 
     def test_check_always_missing(self):
-        step = TestSuiteStep()
+        step = SuiteStep()
         assert step.check() == Status.MISSING
 
     def test_guide(self):
-        step = TestSuiteStep()
+        step = SuiteStep()
         assert "pytest" in step.guide()
 
 

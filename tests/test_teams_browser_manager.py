@@ -54,6 +54,20 @@ class TestHealthCheck:
 
 
 class TestFindChromium:
+    @pytest.mark.parametrize(("system", "binary"), [
+        ("Darwin", "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"),
+        ("Darwin", "chrome-mac/Chromium.app/Contents/MacOS/Chromium"),
+        ("Linux", "chrome-linux64/chrome"),
+        ("Linux", "chrome-linux/chrome"),
+    ])
+    def test_custom_browser_cache(self, manager, tmp_path, monkeypatch, system, binary):
+        monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path))
+        executable = tmp_path / "chromium-1259" / binary
+        executable.parent.mkdir(parents=True)
+        executable.touch(mode=0o755)
+        with patch("browser.manager.platform.system", return_value=system):
+            assert manager._find_chromium_path() == str(executable)
+
     def test_find_chromium_returns_path(self, manager):
         """_find_chromium_path locates the Playwright-bundled Chromium."""
         path = manager._find_chromium_path()

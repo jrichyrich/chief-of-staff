@@ -120,7 +120,11 @@ def run_morning_brief(handler_config: str = "") -> str:
     # a Claude Code session (MCP server runs as a Claude Code child process).
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     env.setdefault("HOME", os.path.expanduser("~"))
-    env.setdefault("PATH", "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin")
+    # launchd may supply a minimal PATH. Keep caller precedence for existing tools.
+    search_path = env.get("PATH") or "/usr/local/bin:/usr/bin:/bin"
+    if "/opt/homebrew/bin" not in search_path.split(os.pathsep):
+        search_path += os.pathsep + "/opt/homebrew/bin"
+    env["PATH"] = search_path
 
     logger.info("Spawning Claude CLI for morning brief (model=%s, timeout=%ds)", model, timeout)
 
