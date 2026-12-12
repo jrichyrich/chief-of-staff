@@ -58,6 +58,7 @@ class TestFindChromium:
         ("Darwin", "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"),
         ("Darwin", "chrome-mac/Chromium.app/Contents/MacOS/Chromium"),
         ("Linux", "chrome-linux64/chrome"),
+        ("Linux", "chrome-linux-arm64/chrome"),
         ("Linux", "chrome-linux/chrome"),
     ])
     def test_custom_browser_cache(self, manager, tmp_path, monkeypatch, system, binary):

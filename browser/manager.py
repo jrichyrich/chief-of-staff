@@ -91,7 +91,7 @@ class TeamsBrowserManager:
             )
         else:
             cache = Path.home() / ".cache" / "ms-playwright"
-            binaries = ("chrome-linux64/chrome", "chrome-linux/chrome")
+            binaries = ("chrome-linux64/chrome", "chrome-linux-arm64/chrome", "chrome-linux/chrome")
 
         override = os.getenv("PLAYWRIGHT_BROWSERS_PATH")
         if override and override != "0":
