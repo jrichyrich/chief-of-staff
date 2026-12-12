@@ -13,7 +13,7 @@ dependencies = [
     "openpyxl>=3.1.5",
     "pyyaml>=6.0.4",
     "mcp[cli]>=1.30,<2",
-    "pyobjc-framework-EventKit>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-EventKit>=13.1; sys_platform == 'darwin'",
     "pypdf>=7.3.1",
     "python-docx>=1.2.0",
     "playwright>=1.66.0",
