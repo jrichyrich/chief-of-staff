@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "AI orchestration system with a Chief of Staff managing expert agents"
 requires-python = ">=3.11"
 dependencies = [
-    "anthropic>=2.20.0",
+    "anthropic>=2.21.0",
     "chromadb>=1.5.9",
     "openpyxl>=3.1.5",
     "pyyaml>=6.0.4",
